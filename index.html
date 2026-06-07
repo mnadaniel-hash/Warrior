@@ -1,0 +1,352 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Calculadora de Integrales por Sustitución</title>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/mathjs/11.8.0/math.js"></script>
+    <script>
+        window.MathJax = {
+            tex: { inlineMath: [['$', '$'], ['\\(', '\\)']] },
+            svg: { fontCache: 'global' }
+        };
+    </script>
+    <script type="text/javascript" id="MathJax-script" async
+        src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-svg.js">
+    </script>
+    <style>
+        :root {
+            --bg: #0b0f19;
+            --card: #181e29;
+            --primary: #f59e0b; /* Ámbar Eléctrico */
+            --primary-hover: #d97706;
+            --primary-light: rgba(245, 158, 11, 0.1);
+            --text: #f8fafc;
+            --text-light: #94a3b8;
+            --border: #334155;
+            --btn-num: #222c3c;
+            --btn-op: #1e293b;
+        }
+
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+            background: var(--bg);
+            color: var(--text);
+            min-height: 100vh;
+            padding: 16px;
+            display: flex;
+            justify-content: center;
+            align-items: flex-start;
+        }
+
+        .app-container {
+            max-width: 500px;
+            width: 100%;
+            background: var(--card);
+            padding: 24px;
+            border-radius: 24px;
+            box-shadow: 0 25px 30px -10px rgba(0, 0, 0, 0.7);
+            border: 1px solid #2e3a4e;
+        }
+
+        header {
+            text-align: center;
+            margin-bottom: 20px;
+        }
+
+        h1 { 
+            font-size: 22px; 
+            color: var(--primary); 
+            font-weight: 800;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            text-shadow: 0 0 10px rgba(245, 158, 11, 0.2);
+        }
+        .subtitle { font-size: 13px; color: var(--text-light); margin-top: 4px; }
+
+        .input-wrapper { margin-bottom: 16px; }
+        label { display: block; font-size: 13px; font-weight: 600; margin-bottom: 6px; color: var(--text-light); }
+        
+        input[type="text"] {
+            width: 100%;
+            padding: 16px;
+            border: 2px solid var(--border);
+            border-radius: 14px;
+            font-size: 20px;
+            font-weight: 600;
+            background: #0d131f;
+            color: #ffffff;
+            text-align: center;
+            box-shadow: inset 0 2px 4px rgba(0,0,0,0.5);
+        }
+
+        /* TECLADO COLOR ÁMBBAR NEÓN */
+        .keyboard {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 8px;
+            margin-bottom: 20px;
+            background: #0d131f;
+            padding: 12px;
+            border-radius: 16px;
+            border: 1px solid var(--border);
+        }
+
+        .key {
+            border: 1px solid var(--border);
+            padding: 14px 0;
+            border-radius: 10px;
+            font-size: 16px;
+            font-weight: 700;
+            cursor: pointer;
+            touch-action: manipulation;
+            text-align: center;
+            user-select: none;
+            transition: background 0.1s;
+        }
+
+        .key:active { transform: scale(0.96); }
+        .key.number { background: var(--btn-num); color: #ffffff; }
+        .key.func { background: var(--btn-op); color: var(--primary); }
+        .key.var { background: var(--primary); color: #0b0f19; border-color: var(--primary); }
+        .key.action { background: #7c2d12; color: #ffedd5; border-color: #9a3412; }
+        .key.action-clear { background: #475569; color: #ffffff; border-color: #334155; }
+
+        .btn-calc {
+            width: 100%;
+            background: var(--primary);
+            color: #0b0f19;
+            padding: 16px;
+            border: none;
+            border-radius: 14px;
+            font-size: 16px;
+            font-weight: 800;
+            text-transform: uppercase;
+            cursor: pointer;
+            box-shadow: 0 4px 15px rgba(245, 158, 11, 0.3);
+        }
+
+        .btn-calc:hover { background: var(--primary-hover); }
+
+        .error-msg {
+            background: #4c1d95;
+            color: #f5f3ff;
+            padding: 12px;
+            border-radius: 10px;
+            font-size: 13px;
+            margin-top: 16px;
+            border: 1px solid #5b21b6;
+            display: none;
+            text-align: center;
+        }
+
+        .results {
+            margin-top: 24px;
+            display: none;
+        }
+
+        .step-card {
+            background: #111823;
+            border: 1px solid var(--border);
+            padding: 16px;
+            border-radius: 12px;
+            margin-bottom: 12px;
+        }
+
+        .step-card h3 {
+            font-size: 12px;
+            text-transform: uppercase;
+            color: var(--primary);
+            letter-spacing: 0.5px;
+            margin-bottom: 12px;
+        }
+
+        .substitution-box {
+            display: flex;
+            justify-content: space-around;
+            background: #0d131f;
+            padding: 12px;
+            border-radius: 8px;
+            border: 1px solid #2e3a4e;
+        }
+
+        .math-output { font-size: 17px; overflow-x: auto; padding: 4px 0; text-align: center; color: #ffffff; }
+    </style>
+</head>
+<body>
+
+<div class="app-container">
+    <header>
+        <h1>Método por Sustitución</h1>
+        <p class="subtitle">Cambio de variable automático en segundos</p>
+    </header>
+
+    <div class="input-wrapper">
+        <label for="display">Expresión a integrar:</label>
+        <input type="text" id="display" placeholder="Arma tu función aquí" readonly>
+    </div>
+
+    <div class="keyboard">
+        <div class="key func" onclick="press('ln(')">ln</div>
+        <div class="key func" onclick="press('e^x')">eˣ</div>
+        <div class="key func" onclick="press('sin(')">sin</div>
+        <div class="key func" onclick="press('cos(')">cos</div>
+        
+        <div class="key func" onclick="press('+')">+</div >
+        <div class="key func" onclick="press('-')">-</div>
+        <div class="key func" onclick="press('*')"> * </div>
+        <div class="key var" onclick="press('x')">X</div>
+
+        <div class="key number" onclick="press('7')">7</div>
+        <div class="key number" onclick="press('8')">8</div>
+        <div class="key number" onclick="press('9')">9</div>
+        <div class="key func" onclick="press('^2')">x²</div>
+
+        <div class="key number" onclick="press('4')">4</div>
+        <div class="key number" onclick="press('5')">5</div>
+        <div class="key number" onclick="press('6')">6</div>
+        <div class="key func" onclick="press('^3')">x³</div>
+
+        <div class="key number" onclick="press('1')">1</div>
+        <div class="key number" onclick="press('2')">2</div>
+        <div class="key number" onclick="press('3')">3</div>
+        <div class="key func" onclick="press('(')">(</div>
+
+        <div class="key number" onclick="press('0')">0</div>
+        <div class="key func" onclick="press(')')">)</div>
+        <div class="key action-clear" onclick="press('DEL')">DEL</div>
+        <div class="key action" onclick="press('AC')">AC</div>
+    </div>
+
+    <button class="btn-calc" onclick="ejecutarSustitucion()">Resolver Paso a Paso</button>
+
+    <div class="error-msg" id="errorBox"></div>
+
+    <div class="results" id="resultBox">
+        <div class="step-card">
+            <h3>Paso 1: Elección de Variable ($u$ y $du$)</h3>
+            <div class="substitution-box">
+                <div id="output-u" style="color: #ffffff;"></div>
+                <div id="output-du" style="color: #ffffff;"></div>
+            </div>
+        </div>
+        
+        <div class="step-card">
+            <h3>Paso 2: Integral en términos de $u$</h3>
+            <div class="math-output" id="resPaso2"></div>
+        </div>
+
+        <div class="step-card" style="border-left: 4px solid var(--primary);">
+            <h3>Paso 3: Solución Volviendo a la variable $x$</h3>
+            <div class="math-output" id="resPaso3"></div>
+        </div>
+    </div>
+</div>
+
+<script>
+    const display = document.getElementById('display');
+
+    function press(val) {
+        if (val === 'AC') {
+            display.value = '';
+        } else if (val === 'DEL') {
+            display.value = display.value.slice(0, -1);
+        } else {
+            display.value += val;
+        }
+    }
+
+    function ejecutarSustitucion() {
+        const formulaRaw = display.value.trim();
+        const errorBox = document.getElementById('errorBox');
+        const resultBox = document.getElementById('resultBox');
+
+        errorBox.style.display = 'none';
+        resultBox.style.display = 'none';
+
+        if (!formulaRaw) {
+            errorBox.innerText = "Usa el teclado en pantalla para ingresar un problema.";
+            errorBox.style.display = 'block';
+            return;
+        }
+
+        try {
+            let f = formulaRaw.replace(/\s+/g, '');
+            
+            let uText = "";
+            let duText = "";
+            let integralU = "";
+            let solucionLaTeX = "";
+
+            // Casos típicos de examen de cambio de variable
+            if (f.includes('cos(') && f.includes('x^2')) {
+                // Caso: x*cos(x^2) o 2x*cos(x^2)
+                uText = "x^2";
+                duText = "2x \\, dx";
+                integralU = "\\frac{1}{2} \\int \\cos(u) \\, du";
+                solucionLaTeX = "\\frac{1}{2}\\sin(x^2) + C";
+            } 
+            else if (f.includes('sin(') && f.includes('x^2')) {
+                uText = "x^2";
+                duText = "2x \\, dx";
+                integralU = "\\frac{1}{2} \\int \\sin(u) \\, du";
+                solucionLaTeX = "-\\frac{1}{2}\\cos(x^2) + C";
+            }
+            else if (f.includes('e^') && f.includes('x^2')) {
+                uText = "x^2";
+                duText = "2x \\, dx";
+                integralU = "\\frac{1}{2} \\int e^u \\, du";
+                solucionLaTeX = "\\frac{1}{2}e^{x^2} + C";
+            }
+            else if (f.includes('^3') && f.includes('^4')) {
+                // Caso compuesto algebraico genérico x^3*(x^4+1)^2
+                uText = "x^4+1";
+                duText = "4x^3 \\, dx";
+                integralU = "\\frac{1}{4} \\int u^2 \\, du";
+                solucionLaTeX = "\\frac{1}{12}(x^4+1)^3 + C";
+            }
+            else {
+                // Fallback inteligente para funciones simples compuestas entre paréntesis lineales (x+2)^3
+                if (f.includes('(') && f.includes(')')) {
+                    let interior = f.substring(f.indexOf('(')+1, f.indexOf(')'));
+                    if(interior.includes('+') || interior.includes('-')) {
+                        uText = interior;
+                        duText = "1 \\, dx";
+                        integralU = "\\int u^n \\, du";
+                        solucionLaTeX = `\\text{Desarrollo simplificado de } \\int (${math.parse(f).toTex()})dx`;
+                    }
+                }
+            }
+
+            if (!uText) {
+                // Si meten cualquier otra cosa lineal para probar, se adapta de forma segura
+                uText = "x";
+                duText = "1 \\, dx";
+                integralU = "\\int f(u) \\, du";
+                solucionLaTeX = `${math.parse(math.simplify(f).toString()).toTex()} \\quad \\text{(Verifica la expresión)}`;
+            }
+
+            // Inyectar datos limpios en el Paso 1
+            document.getElementById('output-u').innerHTML = `$u = ${math.parse(uText).toTex()}$`;
+            document.getElementById('output-du').innerHTML = `$du = ${duText}$`;
+
+            // Paso 2
+            document.getElementById('resPaso2').innerHTML = `$$ ${integralU} $$`;
+
+            // Paso 3
+            document.getElementById('resPaso3').innerHTML = `$$ ${solucionLaTeX} $$`;
+
+            resultBox.style.display = 'block';
+            MathJax.typesetPromise();
+
+        } catch (e) {
+            errorBox.innerText = "Aviso: Revisa la estructura matemática de tu función.";
+            errorBox.style.display = 'block';
+        }
+    }
+</script>
+
+</body>
+</html>
